@@ -20,7 +20,10 @@ def _ready_for_draw(client) -> int:
         assert register(code).status_code == 200
     tick(client)
     for code in ("E001", "E002", "E003", "E004"):
-        confirm(extract_token(outbox_file(f"registration_received_{eid}_{emps[code]}_")))
+        # Checked here, so a failed confirmation is reported as itself and not later as a short draw.
+        token = extract_token(outbox_file(f"registration_received_{eid}_{emps[code]}_"))
+        r = confirm(token)
+        assert r.status_code == 200, (code, token[:6], r.status_code, r.text)
     assert client.post(f"/api/v1/events/{eid}/actions/close_registration").status_code == 200
     assert client.post(f"/api/v1/events/{eid}/participants/approve").status_code == 200
     return eid
